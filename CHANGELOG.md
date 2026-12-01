@@ -1,6 +1,6 @@
 # Changelog
 
-## v4.1.0 - unreleased
+## v4.1.0 - 2026-12-01
 
 - Added `hex_package_interface_uri`, `hex_request`, and `hex_response`.
 
