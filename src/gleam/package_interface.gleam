@@ -364,13 +364,9 @@ pub type Type {
 /// An error that may occur when downloading the package interface from Hex.
 pub type HexDownloadError {
   /// The response had an unexpected HTTP status code.
-  UnexpectedStatus(Int)
-  /// The response did not have a content-type header.
-  MissingContentType
-  /// The response did not set "application/json" as its content-type.
-  UnexpectedContentType(String)
+  UnexpectedStatus
   /// The response body could not be decoded into a `Package`.
-  DecodeError(json.DecodeError)
+  CouldNotDecodeBody(json.DecodeError)
 }
 
 // --- CONVENIENCE -------------------------------------------------------------
@@ -428,20 +424,9 @@ pub fn hex_request(
 pub fn hex_response(
   response: response.Response(String),
 ) -> Result(Package, HexDownloadError) {
-  use <- bool.guard(
-    response.status != 200,
-    Error(UnexpectedStatus(response.status)),
-  )
-  use content_type <- result.try(
-    response.get_header(response, "content-type")
-    |> result.replace_error(MissingContentType),
-  )
-  use <- bool.guard(
-    content_type != "application/json",
-    Error(UnexpectedContentType(content_type)),
-  )
+  use <- bool.guard(response.status != 200, Error(UnexpectedStatus))
   json.parse(response.body, decoder())
-  |> result.map_error(DecodeError)
+  |> result.map_error(CouldNotDecodeBody)
 }
 
 fn hex_url_components(name, version) {
