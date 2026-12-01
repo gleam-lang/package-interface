@@ -1,6 +1,9 @@
 import birdie
 import glam/doc.{type Document}
 import gleam/dict.{type Dict}
+import gleam/http
+import gleam/http/request
+import gleam/http/response
 import gleam/int
 import gleam/json
 import gleam/list
@@ -48,6 +51,71 @@ pub fn hex_package_interface_uri_version_test() {
   assert "https://gleam-http.hexdocs.pm/4.0.0/package-interface.json"
     == package_interface.hex_uri("gleam_http", Some("4.0.0"))
     |> uri.to_string
+}
+
+pub fn request_test() {
+  assert package_interface.hex_request("wibble_wobble", None)
+    == request.Request(
+      http.Get,
+      headers: [#("accept", "application/json")],
+      body: "",
+      scheme: http.Https,
+      host: "wibble-wobble.hexdocs.pm",
+      port: None,
+      path: "/package-interface.json",
+      query: None,
+    )
+}
+
+pub fn request_version_test() {
+  assert package_interface.hex_request("wibble_wobble", Some("1.3.5"))
+    == request.Request(
+      http.Get,
+      headers: [#("accept", "application/json")],
+      body: "",
+      scheme: http.Https,
+      host: "wibble-wobble.hexdocs.pm",
+      port: None,
+      path: "/1.3.5/package-interface.json",
+      query: None,
+    )
+}
+
+pub fn response_test() {
+  assert package_interface.hex_response(response.Response(
+      status: 200,
+      headers: [],
+      body: "{
+  \"name\": \"wibble\",
+  \"version\": \"1.0.1\",
+  \"gleam-version-constraint\": null,
+  \"modules\": {}
+}",
+    ))
+    == Ok(Package(
+      name: "wibble",
+      version: "1.0.1",
+      gleam_version_constraint: None,
+      modules: dict.new(),
+    ))
+}
+
+pub fn response_status_test() {
+  assert package_interface.hex_response(response.Response(
+      status: 404,
+      headers: [],
+      body: "",
+    ))
+    == Error(package_interface.UnexpectedStatus)
+}
+
+pub fn response_body_test() {
+  assert package_interface.hex_response(response.Response(
+      status: 200,
+      headers: [],
+      body: "",
+    ))
+    == Error(package_interface.CouldNotDecodeBody(json.UnexpectedEndOfInput))
 }
 
 // --- PRETTY PRINTING THE PACKAGE ---------------------------------------------
